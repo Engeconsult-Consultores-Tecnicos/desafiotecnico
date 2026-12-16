@@ -1,212 +1,177 @@
-# Desafio Técnico — Desenvolvedor Júnior (Backend + Dados)
+# Desafio Técnico — Desenvolvedor Full Stack Júnior
 
 ## Objetivo
 
-Construir uma solução simples que automatize a coleta, tratamento, armazenamento e visualização de dados, simulando um fluxo real de engenharia de dados + aplicação web.
+Construir uma aplicação web completa que simule um fluxo real de produção: tratamento e carga idempotente de dados a partir de uma planilha Excel, modelagem relacional em PostgreSQL, camada analítica em SQL (`VIEW`s de insights prontas para BI), API REST com controle de acesso, frontend moderno em TypeScript e ambiente reproduzível com Docker.
 
-O desafio avalia sua capacidade de:
+Mais do que apenas "fazer funcionar", este desafio avalia sua capacidade de:
 
-- Resolver problemas reais
-- Trabalhar com dados
-- Estruturar backend e banco
-- Criar uma interface simples
-- Explicar suas decisões
+- Tomar e justificar decisões técnicas com autonomia
+- Dar sentido a dados reais e propor insights úteis para tomada de decisão
+- Escrever código limpo, organizado e sustentável para manutenção em equipe
+- Aplicar boas práticas de segurança, controle de acesso e proteção de dados (LGPD)
+- Comunicar ideias e trade-offs com clareza
+
+---
 
 ## Contexto
 
-Você terá acesso a uma plataforma online que exige login e permite exportação de dados em Excel.
+Você recebeu uma planilha Excel contendo registros de demandas/projetos internos que hoje são controlados manualmente e apresentam inconsistências de preenchimento.
 
-### Acesso à Plataforma
+Seu objetivo é construir uma solução que permita:
 
-**URL:** https://desafioti.engeconsult.com.br/
+- Tratar e importar os dados de forma confiável e idempotente para o PostgreSQL
+- Criar `VIEW`s SQL analíticas que transformem esses dados em insights claros para gestão (prontas para consumo por Power BI ou outra ferramenta de BI)
+- Gerenciar os registros via aplicação web com autenticação e controle de acesso
+- Subir todo o ambiente localmente via Docker Compose
 
-**Credenciais de Teste:**
-- **Usuário:** candidato
-- **Senha:** 123456
+> **Arquivo de entrada:** utilize a planilha Excel fornecida junto ao desafio (ou, se optar pelo **Bônus de Automação**, extraia o arquivo diretamente da plataforma descrita na seção de Bônus).
 
-Seu objetivo é automatizar esse fluxo e construir uma aplicação que permita:
+---
 
-- Extrair os dados automaticamente
-- Processar e organizar os dados
-- Armazenar em um banco relacional
-- Visualizar e editar os dados
-- Gerar insights simples
+## Stack Esperada
+
+- **Backend:** Go (ex.: Gin, Fiber, `net/http`) ou Python (FastAPI ou Django)
+- **Frontend:** Vue 3 ou React com **TypeScript**
+- **Banco de Dados:** PostgreSQL
+- **Infraestrutura:** Docker e Docker Compose
+
+---
 
 ## Etapas do Desafio
 
-### 1. Automação de Extração de Dados
+### 1. Ingestão, Tratamento e Modelagem (PostgreSQL)
 
-Crie um script que:
+Crie um processo de carga — um **script CLI simples** já atende 100% (ou, se preferir, um endpoint de upload na API) — que leia a planilha Excel, saneie os dados e os armazene no PostgreSQL.
 
-- Acesse a plataforma online
-- Realize login automaticamente
-- Navegue até a área de exportação
-- Baixe o arquivo Excel
+#### O que fazer:
 
-#### Ferramentas sugeridas:
+- **Tratamento:** limpar nulos, padronizar formatos/domínios, corrigir inconsistências e lidar com eventuais duplicidades.
+- **Idempotência:** executar a importação novamente com o mesmo arquivo **não** deve duplicar registros no banco.
+- **Modelagem relacional:** criar tabelas normalizadas (PK/FK, tipos adequados) e campos básicos de auditoria (ex.: `created_at`, `updated_at`, `created_by`).
+- **Migrations versionadas:** criar a estrutura do banco via ferramenta de migration (ex.: Alembic, Django Migrations, Goose, Migrate), e não apenas por SQL rodado manualmente.
 
-- Playwright / Selenium
-- Requests (se houver API)
-- Outras abordagens (justifique)
+---
 
-#### Avaliação:
+### 2. Camada Analítica — `VIEW`s SQL de Insights (Prontas para BI)
 
-- Funcionamento da automação
-- Robustez (ex: falhas, retries)
-- Clareza do código
-- Escolha de tecnologia
+Em vez de exigir a construção de um dashboard em ferramenta externa, queremos avaliar sua **criatividade analítica e domínio de SQL** preparando a camada de dados que alimentaria um Power BI.
 
-### 2. Tratamento dos Dados
+#### O que fazer:
 
-Leia o arquivo Excel e processe os dados:
+- Crie de **3 a 4 `VIEW`s SQL** no PostgreSQL (via migration ou script SQL versionado) que respondam perguntas reais de negócio sobre a planilha, sem expor dados internos sensíveis (como credenciais/tabelas de usuários).
+- **Você tem liberdade criativa para propor os insights.** Alguns exemplos de direção (não obrigatórios):
+  - Projetos mais demandantes ou ranking de priorização
+  - Sobrecarga / distribuição de demandas por área ou responsável
+  - Riscos de prazo (ex.: atrasos, prazos curtos, projetos sem data final)
+  - Anomalias ou inconsistências de negócio nos dados
 
-- Limpeza (nulos, formatos)
-- Padronização
-- Organização das colunas
+---
 
-#### Ferramentas sugeridas:
+### 3. Backend (API REST + Segurança e Controle de Acesso)
 
-- Pandas
-- OpenPyXL
+Construa uma API REST organizada e preparada para manutenção.
 
-#### Avaliação:
+#### O que fazer:
 
-- Qualidade do tratamento
-- Clareza das transformações
-- Organização do código
-- Uso correto das ferramentas
+- **Autenticação e Autorização (RBAC):**
+  - Login com credenciais (ex.: JWT) e armazenamento seguro de senhas (hash).
+  - Pelo menos **2 perfis de acesso** validados no backend:
+    - `admin`: pode visualizar, criar, editar e deletar registros.
+    - `viewer`: pode apenas visualizar/consultar os dados.
+  - Disponibilize usuários de teste (via seed ou instruções no README) para facilitar a avaliação.
+- **CRUD completo:**
+  - Listagem com **paginação e filtros**.
+  - Criação, edição e exclusão com validação de entrada, status HTTP adequados e tratamento padronizado de erros.
+- **Boas práticas de produção:**
+  - Configurações via variáveis de ambiente (inclua `.env.example` e **nunca** commite segredos).
+  - Logs claros na API (sem vazar senhas, tokens ou dados pessoais sensíveis).
+  - Endpoint de saúde (`GET /health`).
+  - **Testes automatizados:** cubra ao menos os fluxos críticos (ex.: autenticação/permissões e regra de importação ou CRUD).
 
-### 3. Modelagem e Armazenamento (PostgreSQL)
+---
 
-Crie um banco de dados relacional para armazenar os dados.
+### 4. Frontend (Vue ou React + TypeScript)
 
-#### Conexão ao Banco de Dados
+Crie uma interface enxuta, funcional e tipada com TypeScript consumindo a API.
 
-**Host:** consulte o email enviado
-**Database:** treinamento  
-**Usuário:** consulte o email enviado  
-**Senha:** consulte o email enviado  
-**SSL Mode:** require  
-**Channel Binding:** require
+#### O que fazer:
 
-**Variáveis de Ambiente:**
-```bash
-PGHOST='[Host fornecido]'
-PGDATABASE='treinamento'
-PGUSER='[usuario fornecido]'
-PGPASSWORD='[senha fornecida]'
-PGSSLMODE='require'
-PGCHANNELBINDING='require'
-```
+- Tela de login e proteção de rotas autenticadas.
+- Listagem de registros com filtros e paginação.
+- Formulários para criar, editar e excluir registros (com feedback de loading, erros e confirmação).
+- Respeitar os perfis na interface (ex.: ocultar ou desabilitar ações de escrita para o perfil `viewer`, mantendo a garantia real no backend).
 
-#### O que fazer
+---
 
-Você deve:
+### 5. Infraestrutura (Docker Compose)
 
-- Definir tabelas
-- Criar relacionamentos
-- Normalizar quando necessário
-- Inserir os dados tratados
+Configure um `docker-compose.yml` na raiz do projeto (monorepo) que suba toda a solução localmente com poucos comandos:
 
-#### Avaliação:
-
-- Qualidade do modelo relacional
-- Uso de chaves (PK/FK)
-- Organização das tabelas
-- Pensamento em escalabilidade
-
-### 4. Visualização de dados (Power BI  Looker Studio, Tableau caso não tenha experiencia utilize streamlit ou Matplotlib)
-
-Conecte a plataforma ao banco PostgreSQL e crie um dashboard com:
-
-- Métricas relevantes
-- Gráficos claros
-- Boa organização visual
-
-#### Avaliação:
-
-- Escolha das métricas
-- Clareza visual
-- Organização do dashboard
-- Capacidade de gerar insight
-
-### 5. Aplicação Web (CRUD)
-
-Crie uma aplicação web (monorepo) com:
-
-- Backend (API)
+- PostgreSQL (com porta `5432` exposta)
+- Backend (executando migrations e seed inicial, ou com comando documentado)
 - Frontend
 
-A aplicação deve permitir:
+---
 
-- Visualizar dados
-- Editar registros
-- Criar novos dados
-- Deletar dados
+## Documentação de Raciocínio (Obrigatório no README)
 
-#### Stack recomendado:
+Queremos entender **como você pensa**, não apenas o código final. No `README.md` da sua entrega, inclua o passo a passo de como rodar o projeto (com credenciais de teste) e responda de forma direta (1 parágrafo por item):
 
-- Backend: Go, Node, Python
-- Frontend: Vue, React, HTML simples
+1. **Saneamento, Modelagem e Idempotência:** quais inconsistências você encontrou na planilha, qual regra de tratamento adotou, por que modelou as tabelas dessa forma e como garantiu que reimportações não dupliquem dados?
+2. **Insights (`VIEW`s SQL):** quais perguntas de negócio cada uma das suas `VIEW`s responde e por que você escolheu esses indicadores?
+3. **Segurança e Visão de Produção:** como você protegeu as rotas e os dados da aplicação (LGPD), e o que mudaria na arquitetura para escalar para 1 milhão de linhas ou atender várias empresas isoladas (*multi-tenant*)?
+4. **Uso de IA no Desenvolvimento:** o uso de IA (ChatGPT, Claude, Copilot, etc.) é **permitido e incentivado**. Conte quais ferramentas utilizou e dê **1 ou 2 exemplos concretos** de algo que a IA sugeriu de forma incorreta, insegura ou mal estruturada — e como você identificou e corrigiu.
 
-#### Avaliação:
+---
 
-- Estrutura do backend (rotas, organização)
-- Qualidade da API
-- Funcionalidade do CRUD
-- Clareza da interface (foque em tornar funcional)
+## Bônus (Opcionais)
 
-## Bônus
+Itens abaixo **não são obrigatórios**, mas são ótimos diferenciais caso você tenha tempo:
 
-- Aplicação dockerizada (docker-compose)
-- Modelagem de dados mais robusta (pensando em crescimento)
-- Uso de IA no desenvolvimento (explicar como usou)
-- Insights adicionais sobre os dados
+- **Dashboard conectado às suas `VIEW`s:** página enxuta em Power BI (`.pbix` + prints), Metabase (no Docker Compose) ou aba de Insights no próprio frontend.
+- **Automação de extração da plataforma online:** script (ex.: Playwright, Selenium ou Requests) com retries e tratamento de erros para baixar a planilha automaticamente:
+  - **URL:** https://desafioti.engeconsult.com.br/
+  - **Usuário:** `candidato`
+  - **Senha:** `123456`
+- **Processamento assíncrono** na importação (ex.: Redis + Celery ou goroutines/worker).
+- **Pipeline simples de CI** (ex.: GitHub Actions rodando lint e testes).
+- **IA aplicada sobre os dados** (ex.: resumo executivo ou consulta em linguagem natural via LLM).
 
-## Uso de IA
-
-Permitido e incentivado.
-
-No README, explique:
-
-- O que você utilizou (ChatGPT, Copilot, etc.)
-- O que foi gerado automaticamente
-- O que você adaptou/manual fez
-
-Queremos entender seu raciocínio, não só o resultado.
+---
 
 ## Entrega
 
-Seu repositório deve conter:
+Seu repositório (monorepo) deve conter:
 
-- Código fonte completo
-- Script de automação
-- Estrutura do banco
-- Arquivos de tratamento
-- Aplicação web
-- Dashboard (ou instruções)
-- README.md com:
-  - Como rodar o projeto
-  - Decisões técnicas
-  - O que priorizou e por quê
+- Código-fonte completo (Backend, Frontend e módulo/script de ingestão)
+- Migrations do banco e SQL das `VIEW`s de insights
+- `docker-compose.yml` e `.env.example`
+- Testes automatizados
+- `README.md` com instruções de execução e respostas da seção **Documentação de Raciocínio**
 
-## Critérios Gerais de Avaliação
+---
 
-- Clareza e organização do código
-- Capacidade de resolver problemas
-- Estrutura de dados
-- Qualidade da modelagem
-- Simplicidade e funcionalidade
-- Explicação no README
+## Critérios de Avaliação
+
+- **Raciocínio e criatividade analítica:** clareza nas decisões documentadas e qualidade dos insights propostos nas `VIEW`s SQL
+- **Organização e manutenibilidade:** legibilidade, separação de responsabilidades e facilidade para rodar o projeto
+- **Modelagem e dados:** integridade relacional, saneamento e idempotência na carga
+- **Segurança e boas práticas:** controle de acesso real no backend, proteção de dados sensíveis, testes e tratamento de erros
+- **Qualidade do Frontend:** tipagem TypeScript e usabilidade do CRUD
+
+> **Sobre a etapa seguinte:** após a entrega, realizaremos uma breve conversa técnica baseada no seu repositório para discutir as decisões tomadas, explorar trade-offs e conversar sobre possíveis evoluções do código.
+
+---
 
 ## Observação Final
 
-Foque em estabilidade, funcionamento limpo e um código objetivo.
+Foque em estabilidade, clareza e boas práticas reais de produção.
 
 Preferimos:
 
-- Uma solução simples e funcional
+- Uma solução **enxuta, bem estruturada, segura e bem explicada**
 
-do que
+do que:
 
-- Uma solução incompleta e complexa
+- Uma solução **complexa, frágil ou cheia de código que você não domina**
