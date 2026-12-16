@@ -115,9 +115,9 @@ Você deve:
 - Organização das tabelas
 - Pensamento em escalabilidade
 
-### 4. Visualização com Power BI
+### 4. Visualização de dados (Power BI  Looker Studio, Tableau caso não tenha experiencia utilize streamlit ou Matplotlib)
 
-Conecte o Power BI ao banco PostgreSQL e crie um dashboard com:
+Conecte a plataforma ao banco PostgreSQL e crie um dashboard com:
 
 - Métricas relevantes
 - Gráficos claros
